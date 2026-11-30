@@ -95,11 +95,21 @@ section{margin-top:40px}
 .srch{width:58px;height:58px;border-radius:20px;border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);box-shadow:0 14px 40px -10px rgba(0,0,0,.35);color:var(--ink);display:grid;place-items:center;cursor:pointer}
 .srch svg{font-size:22px}.srch.on{color:var(--acc)}
 @media(min-width:620px){.tab span{display:inline}}
+
+/* Recherche : barre flottante au-dessus du clavier, puis pastille au repos */
+#v-search{padding-bottom:150px}
+.sbar{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom,0px) * .35);width:min(560px,calc(100% - 24px));z-index:30;display:flex;align-items:center;gap:8px;padding:7px 7px 7px 16px;border-radius:26px;background:var(--glass);backdrop-filter:blur(24px) saturate(1.6);-webkit-backdrop-filter:blur(24px) saturate(1.6);border:1px solid var(--line);box-shadow:0 14px 40px -10px rgba(0,0,0,.4);opacity:0;pointer-events:none;transform:translate(-50%,160%);transition:transform .38s cubic-bezier(.2,.9,.3,1),opacity .25s,width .38s cubic-bezier(.2,.9,.3,1)}
+.sbar.on{opacity:1;pointer-events:auto;transform:translate(-50%,calc(var(--kb,0px) * -1))}
+.sbar.rest{width:min(340px,calc(100% - 24px))}
+.sbar>svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--acc);stroke-width:2;stroke-linecap:round}
+.sbar input{flex:1;min-width:0;border:0;background:none;outline:none;color:var(--ink);font:500 17px Inter,sans-serif;padding:10px 0}
+.sbar input::placeholder{color:var(--sub)}
+.sbar button{width:40px;height:40px;border-radius:50%;border:0;background:var(--acc);color:#1a1209;display:grid;place-items:center;cursor:pointer;flex:none}
+.sbar button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+body.sm .tabbar{transform:translate(-50%,160%);opacity:0;pointer-events:none}
+.tabbar{transition:transform .38s cubic-bezier(.2,.9,.3,1),opacity .25s}
 .view{display:none}.view.on{display:block;animation:f .4s cubic-bezier(.2,.9,.3,1)}
 @keyframes f{from{opacity:0;transform:translateY(10px)}}
-input.q{width:100%;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:18px;padding:16px 16px 16px 46px;font:500 17px Inter,sans-serif;outline:none}
-input.q:focus{border-color:var(--acc)}
-.qw{position:relative;margin-bottom:16px}.qw svg{position:absolute;left:16px;top:17px;color:var(--acc);font-size:19px}
 .empty{color:var(--sub);text-align:center;padding:40px 0;font-family:var(--serif);font-style:italic;font-size:18px}
 .ov{position:fixed;inset:0;background:rgba(10,5,0,.5);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);z-index:30;opacity:0;pointer-events:none;transition:.3s}
 .ov.on{opacity:1;pointer-events:auto}
@@ -181,7 +191,7 @@ section{margin-top:64px}
 .blk{padding:20px 22px}.blk h3{font:700 19px Inter}
 .shot{font:600 15px Inter;border-radius:22px}.shot:nth-child(n){transform:none}
 .toast{background:var(--ink);color:var(--bg);border-radius:999px;box-shadow:none}
-input.q{border-radius:12px;padding:12px 14px 12px 40px;background:var(--pill);border:0}.qw svg{top:13px;left:13px}
+
 .empty{font:500 15px Inter}
 @media(min-width:760px){.hero h2{font-size:40px}h1{font-size:40px}}
 </style>
@@ -241,7 +251,6 @@ input.q{border-radius:12px;padding:12px 14px 12px 40px;background:var(--pill);bo
 
   <!-- RECHERCHE -->
   <div class="view" id="v-search">
-    <div class="qw"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="q" id="q" placeholder="Chercher une app LifeCasts"></div>
     <div class="grid" id="res"></div>
   </div>
 </div>
@@ -255,6 +264,7 @@ input.q{border-radius:12px;padding:12px 14px 12px 40px;background:var(--pill);bo
   <button class="srch" data-v="search" aria-label="Rechercher"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
 </nav>
 
+<div class="sbar" id="sbar"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Rechercher une app" enterkeyhint="search" autocomplete="off" autocapitalize="off"><button id="sx" aria-label="Fermer la recherche"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
 <div class="ov" id="ov"></div>
 <div class="sheet" id="sheet"></div>
 <div class="toast" id="toast"></div>
@@ -326,7 +336,20 @@ function get(id,k){
   location.href=a.url2[k];toast("Téléchargement de "+a.nom+" "+a.dl[k]+" ("+PL[k].f+")");
 }
 const T={today:"Aujourd'hui",apps:"Apps",upd:"Nouveautés",search:"Rechercher"};
-function go(v){document.querySelectorAll(".view").forEach(e=>e.classList.toggle("on",e.id==="v-"+v));document.querySelectorAll("[data-v]").forEach(e=>e.classList.toggle("on",e.dataset.v===v));$q("#ttl").textContent=T[v];scrollTo({top:0,behavior:"smooth"});if(v==="search")setTimeout(()=>$q("#q").focus(),200)}
+let prevV="today";
+function sBar(v){const b=$q("#sbar"),on=v==="search";document.body.classList.toggle("sm",on);b.classList.toggle("on",on);if(on){b.classList.remove("rest");$q("#q").focus()}else{$q("#q").blur();prevV=v}}
+(function(){const b=$q("#sbar"),q=$q("#q"),vv=window.visualViewport;
+function kb(){const h=vv?Math.max(0,innerHeight-vv.height-vv.offsetTop):0;document.documentElement.style.setProperty("--kb",h+"px")}
+if(vv){vv.addEventListener("resize",kb);vv.addEventListener("scroll",kb)}
+q.addEventListener("focus",()=>{b.classList.remove("rest");kb()});
+q.addEventListener("blur",()=>{b.classList.add("rest");setTimeout(kb,50)});
+b.addEventListener("click",e=>{if(b.classList.contains("rest")&&!e.target.closest("#sx"))q.focus()});
+$q("#sx").addEventListener("click",()=>go(prevV));
+let y0=null;const vs=$q("#v-search");
+vs.addEventListener("touchstart",e=>{y0=e.touches[0].clientY},{passive:true});
+vs.addEventListener("touchmove",e=>{if(y0!==null&&document.activeElement===q&&e.touches[0].clientY-y0>24){q.blur();y0=null}},{passive:true});
+})();
+function go(v){document.querySelectorAll(".view").forEach(e=>e.classList.toggle("on",e.id==="v-"+v));document.querySelectorAll("[data-v]").forEach(e=>e.classList.toggle("on",e.dataset.v===v));$q("#ttl").textContent=T[v];scrollTo({top:0,behavior:"smooth"});sBar(v)}
 document.addEventListener("click",e=>{
   const t=e.target.closest("[data-get],[data-dl],[data-open],[data-plat],[data-v],[data-go],[data-close],[data-soon],#ov,#hero");if(!t)return;
   if(t.dataset.soon){toast("L'app iPhone arrive bientôt sur l'App Store")}
